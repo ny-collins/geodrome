@@ -1,4 +1,5 @@
 import { LatLng, MarkerData, GeoFeature } from '../types/geo';
+import { unwrapRing } from '../core/antimeridian';
 import { mercatorY, visibleLatitudeLimit } from '../core/projection';
 
 /* ========================================================================== */
@@ -46,6 +47,10 @@ export class MercatorRenderer {
   private lngToX(lng: number): number {
     const norm = ((lng + 180) % 360 + 360) % 360;
     return (norm / 360) * this.width;
+  }
+
+  private lngToXLinear(lng: number): number {
+    return ((lng + 180) / 360) * this.width;
   }
 
   private latToY(lat: number): number {
@@ -188,18 +193,7 @@ export class MercatorRenderer {
     if (fs) this.ctx.fillStyle = fs;
     if (ss) { this.ctx.strokeStyle = ss; this.ctx.lineWidth = lw; this.ctx.lineJoin = 'round'; }
 
-    const splitRing = (coords: number[][]) => {
-      if (!coords || coords.length < 2) return [];
-      const paths: number[][][] = [[]];
-      let prevLng = coords[0][0];
-      paths[0].push(coords[0]);
-      for (let i = 1; i < coords.length; i++) {
-        if (Math.abs(coords[i][0] - prevLng) > 180) paths.push([]);
-        paths[paths.length - 1].push(coords[i]);
-        prevLng = coords[i][0];
-      }
-      return paths.filter((p) => p.length >= 2);
-    };
+    const offsets = [-this.width, 0, this.width];
 
     this.features.forEach((f) => {
       if (!f.geometry) return;
@@ -209,28 +203,28 @@ export class MercatorRenderer {
       else if (g.type === 'MultiPolygon') polys = g.coordinates as number[][][][];
 
       polys.forEach((rings) => {
-        if (fs) {
-          this.ctx.beginPath();
-          rings.forEach((r) => {
-            splitRing(r).forEach((sub) => {
-              this.ctx.moveTo(this.lngToX(sub[0][0]), this.latToY(sub[0][1]));
-              for (let i = 1; i < sub.length; i++) this.ctx.lineTo(this.lngToX(sub[i][0]), this.latToY(sub[i][1]));
+        const unwrapped = rings.map(unwrapRing).filter((r) => r.length >= 2);
+
+        offsets.forEach((dx) => {
+          if (fs) {
+            this.ctx.beginPath();
+            unwrapped.forEach((r) => {
+              this.ctx.moveTo(this.lngToXLinear(r[0][0]) + dx, this.latToY(r[0][1]));
+              for (let i = 1; i < r.length; i++) this.ctx.lineTo(this.lngToXLinear(r[i][0]) + dx, this.latToY(r[i][1]));
               this.ctx.closePath();
             });
-          });
-          this.ctx.fill('evenodd');
-        }
+            this.ctx.fill('evenodd');
+          }
 
-        if (ss) {
-          rings.forEach((r) => {
-            splitRing(r).forEach((sub) => {
+          if (ss) {
+            unwrapped.forEach((r) => {
               this.ctx.beginPath();
-              this.ctx.moveTo(this.lngToX(sub[0][0]), this.latToY(sub[0][1]));
-              for (let i = 1; i < sub.length; i++) this.ctx.lineTo(this.lngToX(sub[i][0]), this.latToY(sub[i][1]));
+              this.ctx.moveTo(this.lngToXLinear(r[0][0]) + dx, this.latToY(r[0][1]));
+              for (let i = 1; i < r.length; i++) this.ctx.lineTo(this.lngToXLinear(r[i][0]) + dx, this.latToY(r[i][1]));
               this.ctx.stroke();
             });
-          });
-        }
+          }
+        });
       });
     });
   }
