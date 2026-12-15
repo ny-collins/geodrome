@@ -416,7 +416,6 @@ export class GlobeScene {
     const radius = 0.008;
 
     const grp = new THREE.Group();
-    this.lineGroup.add(grp);
     meshObj.lines.add(grp);
 
     const arrowMesh = new THREE.Mesh(
@@ -437,6 +436,8 @@ export class GlobeScene {
     const t0 = performance.now();
 
     const frame = (now: number) => {
+      if (this.markerMeshes.get(markerObj.id) !== meshObj) return;
+
       const t = Math.min((now - t0) / DUR, 1);
       const count = Math.max(2, Math.floor(t * N));
 
