@@ -19,6 +19,13 @@ export function inverseMercatorY(y: number): number {
   return (2 * Math.atan(Math.exp(y)) - Math.PI / 2) / RAD;
 }
 
-export function visibleLatitudeLimit(width: number, height: number): number {
-  return inverseMercatorY((Math.PI * height) / width);
+export const MAP_LAT_NORTH = 80;
+export const MAP_LAT_SOUTH = -58;
+
+export function mapAspectRatio(): number {
+  return (mercatorY(MAP_LAT_NORTH) - mercatorY(MAP_LAT_SOUTH)) / (2 * Math.PI);
+}
+
+export function latitudeToCanvasY(lat: number, width: number): number {
+  return ((mercatorY(MAP_LAT_NORTH) - mercatorY(lat)) * width) / (2 * Math.PI);
 }
