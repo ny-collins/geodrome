@@ -5,6 +5,7 @@ import { MarkerPanel } from './ui/marker-panel';
 import { PRESET_LOCATIONS } from './ui/preset-locations';
 import { MarkerData, LatLng } from './types/geo';
 import { calculateAntipode } from './core/geo-math';
+import { parseCoordinateParams } from './core/coordinates';
 
 /* ========================================================================== */
 /*                             APPLICATION MAIN                               */
@@ -51,19 +52,12 @@ class App {
   }
 
   private checkUrlParams(): void {
-    const params = new URLSearchParams(window.location.search);
-    const lat = params.get('lat');
-    const lng = params.get('lng');
-    if (lat !== null && lng !== null) {
-      const latNum = parseFloat(lat);
-      const lngNum = parseFloat(lng);
-      if (!isNaN(latNum) && !isNaN(lngNum)) {
-        setTimeout(() => {
-          this.globeScene.flyTo(latNum, lngNum);
-          this.addMarker({ lat: latNum, lng: lngNum }, 'Teleported Location');
-        }, 500);
-      }
-    }
+    const coords = parseCoordinateParams(window.location.search);
+    if (!coords) return;
+    setTimeout(() => {
+      this.globeScene.flyTo(coords.lat, coords.lng);
+      this.addMarker(coords, 'Teleported Location');
+    }, 500);
   }
 
   private addMarker(coords: LatLng, name?: string): void {

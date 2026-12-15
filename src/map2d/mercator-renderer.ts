@@ -1,4 +1,5 @@
 import { LatLng, MarkerData, GeoFeature } from '../types/geo';
+import { mercatorY, visibleLatitudeLimit } from '../core/projection';
 
 /* ========================================================================== */
 /*                           2D MERCATOR CANVAS MAP                           */
@@ -11,7 +12,6 @@ export class MercatorRenderer {
   private height: number = 0;
   private features: GeoFeature[] = [];
   private markers: MarkerData[] = [];
-  private latMax: number = 80;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -49,7 +49,8 @@ export class MercatorRenderer {
   }
 
   private latToY(lat: number): number {
-    return ((this.latMax - lat) / (this.latMax * 2)) * this.height;
+    const pixelsPerRadian = this.width / (2 * Math.PI);
+    return this.height / 2 - pixelsPerRadian * mercatorY(lat);
   }
 
   /* ========================================================================== */
@@ -127,7 +128,9 @@ export class MercatorRenderer {
     /* --- Grid Lines --- */
     this.ctx.strokeStyle = 'rgba(17, 17, 17, 0.25)';
     this.ctx.lineWidth = 0.6;
+    const latLimit = visibleLatitudeLimit(this.width, this.height);
     [-80, -70, -60, -50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70, 80].forEach((lat) => {
+      if (Math.abs(lat) > latLimit) return;
       this.ctx.beginPath();
       this.ctx.moveTo(0, this.latToY(lat));
       this.ctx.lineTo(this.width, this.latToY(lat));

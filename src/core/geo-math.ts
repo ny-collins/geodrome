@@ -59,21 +59,13 @@ export function generateGreatCirclePoints(
     -Math.sin(phi) * Math.sin(theta)
   );
 
-  let tangentNorth = new THREE.Vector3(
+  const tangentNorth = new THREE.Vector3(
     -Math.cos(phi) * Math.cos(theta),
     Math.sin(phi),
     Math.cos(phi) * Math.sin(theta)
-  ).normalize();
+  );
 
-  let tangentEast = new THREE.Vector3(
-    -Math.sin(phi) * Math.sin(theta),
-    0,
-    -Math.sin(phi) * Math.cos(theta)
-  ).normalize().negate();
-
-  if (tangentEast.lengthSq() < 0.0001) {
-    tangentEast = new THREE.Vector3(-1, 0, 0);
-  }
+  const tangentEast = new THREE.Vector3(-Math.sin(theta), 0, -Math.cos(theta));
 
   const headingRad = headingDeg * (Math.PI / 180);
   const dir = tangentNorth
